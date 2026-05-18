@@ -1,0 +1,65 @@
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("COUNSELOR") // SUPER_ADMIN, COUNSELOR, SUPPORT, TEACHER, ACCOUNTANT
+  createdAt    DateTime @default(now())
+  leads        Lead[]   @relation("CounselorLeads")
+}
+
+model Course {
+  id          String   @id @default(uuid())
+  title       String
+  description String
+  duration    String
+  fees        Float
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  leads       Lead[]
+}
+
+model Lead {
+  id                 String   @id @default(uuid())
+  name               String
+  phone              String   @unique
+  interestedCourseId String?
+  interestedCourse   Course?  @relation(fields: [interestedCourseId], references: [id])
+  status             String   @default("NEW") // NEW, INTERESTED, DEMO_SCHEDULED, FOLLOW_UP, CONVERTED, REJECTED
+  source             String   @default("WHATSAPP") // WHATSAPP, WEB, MANUAL
+  assignedCounselorId String?
+  assignedCounselor  User?    @relation("CounselorLeads", fields: [assignedCounselorId], references: [id])
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model Message {
+  id            String   @id @default(uuid())
+  leadPhone     String
+  senderType    String   // LEAD, AI, USER
+  content       String
+  timestamp     DateTime @default(now())
+  isAiGenerated Boolean  @default(false)
+
+  @@index([leadPhone])
+}
+
+model Payment {
+  id        String   @id @default(uuid())
+  leadPhone String
+  amount    Float
+  status    String   @default("PENDING") // PENDING, PAID, FAILED
+  method    String   @default("CASH") // CASH, CARD, ONLINE
+  createdAt DateTime @default(now())
+
+  @@index([leadPhone])
+}
